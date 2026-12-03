@@ -96,7 +96,9 @@ input::placeholder, textarea::placeholder { color:#c0c4ce; }
 .file-item-status.uploading { background:#fff8ec; color:#92570a; }
 .file-item-status.done { background:#edf6f1; color:#2e7d4f; }
 .file-item-status.error { background:#fde8e8; color:#8b1a1a; }
-.file-item-attach { font-size:11px; padding:3px 8px; border-radius:3px; background:#eef2ff; color:#3949ab; white-space:nowrap; }
+.file-item-attach { display:inline-flex; align-items:center; gap:5px; font-size:11px; padding:3px 8px; border-radius:3px; background:#f3f4f6; color:#4b5563; white-space:nowrap; cursor:pointer; user-select:none; }
+.file-item-attach.on { background:#eef2ff; color:#3949ab; }
+.file-item-attach input { margin:0; cursor:pointer; }
 .file-item-remove { background:none; border:none; color:#6b7280; cursor:pointer; font-size:18px; line-height:1; padding:0 4px; }
 
 /* HubSpot pre-fill */
@@ -861,7 +863,9 @@ function handleFiles(files, bucket) {
   const added = [];
   Array.from(files).forEach(file => {
     if (!buckets[bucket].find(f => f.name === file.name)) {
-      const entry = { file, name: file.name, status: 'pending', path: null };
+      // attach: send this file to the ClickUp task. Ticked automatically for
+      // contracts; Sales can change it with the checkbox next to the file.
+      const entry = { file, name: file.name, status: 'pending', path: null, attach: isContract(file.name) };
       buckets[bucket].push(entry);
       added.push(entry);
     }
@@ -988,12 +992,19 @@ function resolveDuplicate(index) {
   showNextDuplicate();
 }
 
+function setAttach(bucket, i, on) {
+  const f = buckets[bucket][i];
+  if (!f) return;
+  f.attach = on;
+  renderFileList(bucket);
+}
+
 function removeFile(bucket, i) {
   buckets[bucket].splice(i, 1);
   renderFileList(bucket);
 }
 
-// Contracts are attached to the ClickUp task as well as read by Claude. Matched by
+// Decides whether the "Attach to ClickUp" checkbox starts ticked. Matched by
 // file name: Verivest's own service contract, not the fund's governing documents.
 function isContract(name) {
   const n = name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
@@ -1015,7 +1026,9 @@ function renderFileList(bucket) {
   el.innerHTML = files.map((f, i) => `
     <div class="file-item">
       <span class="file-item-name">${escapeHtml(f.name)}</span>
-      ${isContract(f.name) ? '<span class="file-item-attach" title="Contracts are attached to the ClickUp task">📎 Will attach to ClickUp</span>' : ''}
+      <label class="file-item-attach${f.attach ? ' on' : ''}" title="Tick to attach this file to the ClickUp task. Contracts are ticked automatically.">
+        <input type="checkbox" ${f.attach ? 'checked' : ''} onchange="setAttach('${bucket}',${i},this.checked)"> 📎 Attach to ClickUp
+      </label>
       <span class="file-item-status ${f.status}">${f.status === 'done' ? '✓ Uploaded' : f.status === 'uploading' ? 'Uploading...' : f.status === 'error' ? 'Error' : 'Pending'}</span>
       <button class="file-item-remove" onclick="removeFile('${bucket}',${i})">×</button>
     </div>
@@ -1189,7 +1202,7 @@ async function submitHandover() {
   let aiOutput = '';
   try {
     // Build bucket file lists (uploaded only)
-    const getUploaded = bucket => buckets[bucket].filter(f => f.status === 'done').map(f => ({ path: f.path, name: f.name, attach: isContract(f.name) }));
+    const getUploaded = bucket => buckets[bucket].filter(f => f.status === 'done').map(f => ({ path: f.path, name: f.name, attach: !!f.attach }));
 
     // Combine fund + brownfield + agora into fundDocs bucket for the backend
     const fundDocs = [...getUploaded('fund'), ...getUploaded('brownfield'), ...getUploaded('agora')];
