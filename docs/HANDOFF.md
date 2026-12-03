@@ -124,7 +124,10 @@ now show the real reason in the brief and the Vercel logs.
   form data and the list of unreadable files are always kept.
 - Scanned (image-only) PDFs can't be read; they're listed as skipped. Possible
   fix: send those PDFs to Claude directly as documents.
-- The contract is detected by file name only. A contract named e.g.
+- The contract is detected by file name only (`isContract` in
+  `public/index.html`). Current naming (since 2026-12): "Entity Name - Client
+  Engagement Agreement - Date" or "Entity Name - Verivest CEA - Date". If the
+  naming changes again, update `isContract`. A contract named e.g.
   `CityPads_final.pdf` won't be attached.
 - `.doc` (old Word) files aren't readable; `.docx` is.
 - The sign-in is one shared password. An upgrade path discussed:

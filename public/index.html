@@ -997,6 +997,10 @@ function removeFile(bucket, i) {
 // file name: Verivest's own service contract, not the fund's governing documents.
 function isContract(name) {
   const n = name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+  // Current naming: "Entity Name - Client Engagement Agreement - Date" or
+  // "Entity Name - Verivest CEA - Date". Checked first, so an entity name
+  // containing e.g. "Partnership" doesn't exclude it.
+  if (/\b(client engagement agreement|engagement agreement|cea)\b/i.test(n)) return true;
   if (/\b(operating|subscription|partnership|lpa|side letter)\b/i.test(n)) return false;
   return /\b(contract|engagement letter|services? agreement|admin(istration)? agreement|master services|msa|sow|statement of work|order form|fee agreement)\b/i.test(n)
     || (/\bverivest\b/i.test(n) && /\bagreement\b/i.test(n));
